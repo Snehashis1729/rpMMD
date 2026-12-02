@@ -79,7 +79,7 @@ test_that("PKS statistic is calculated correctly", {
   )
   
   expected_statistic <- sqrt(
-    max(0, max(fit$mmd_by_projection))
+    max(abs(fit$mmd_by_projection))
   )
   
   expect_equal(

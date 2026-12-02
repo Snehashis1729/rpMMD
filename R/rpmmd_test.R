@@ -15,11 +15,14 @@
 #'   for each projection and reused across permutations.
 #' @param nperm Positive integer giving the number of permutations.
 #' @param engine Computational engine: "cpp" or "r".
+#' @param kernel Kernel, "gaussian" or "laplace".
 #'
 #' @details Projection directions and bandwidths remain fixed
 #'   across permutations. A small floating-point tolerance is
 #'   used when comparing permutation and observed statistics,
 #'   on the squared scale for the KS statistic.
+#'   PCvM averages projected squared MMD estimates.
+#'   PKS uses the square root of their maximum absolute magnitude.
 #'
 #' @return An object of class rpmmd_result containing projection directions, bandwidths,
 #'   projection-specific MMD values, combined statistic,
@@ -39,11 +42,13 @@ rpmmd_test <- function(
     nproj = 100,
     bandwidth = NULL,
     nperm = 999,
-    engine = c("cpp", "r")
+    engine = c("cpp", "r"),
+    kernel = c("gaussian", "laplace")
 ) {
 
   statistic <- match.arg(statistic)
   engine <- match.arg(engine)
+  kernel <- match.arg(kernel)
 
   # Validate the input matrices.
   if (!is.matrix(X) || !is.numeric(X) || is.complex(X)) {
@@ -150,7 +155,8 @@ rpmmd_test <- function(
           Z_proj[index_x, j],
           Z_proj[index_y, j],
           bandwidth = bandwidths[j],
-          engine = engine
+          engine = engine,
+          kernel = kernel
         )
       },
       numeric(1)
@@ -164,7 +170,7 @@ rpmmd_test <- function(
       return(mean(values))
     }
 
-    sqrt(max(0, max(values)))
+    sqrt(max(abs(values)))
   }
 
   # Observed statistic.
@@ -217,6 +223,7 @@ rpmmd_test <- function(
     perm_statistics = perm_statistics,
     p_value = p_value,
     engine = engine,
+    kernel = kernel,
     n = n,
     m = m,
     dimension = ncol(X)

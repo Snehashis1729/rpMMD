@@ -11,7 +11,8 @@ rpmmd_test(
   nproj = 100,
   bandwidth = NULL,
   nperm = 999,
-  engine = c("cpp", "r")
+  engine = c("cpp", "r"),
+  kernel = c("gaussian", "laplace")
 )
 }
 \arguments{
@@ -32,6 +33,8 @@ for each projection and reused across permutations.}
 \item{nperm}{Positive integer giving the number of permutations.}
 
 \item{engine}{Computational engine: "cpp" or "r".}
+
+\item{kernel}{Kernel, "gaussian" or "laplace".}
 }
 \value{
 An object of class rpmmd_result containing projection directions, bandwidths,
@@ -47,6 +50,8 @@ Projection directions and bandwidths remain fixed
 across permutations. A small floating-point tolerance is
 used when comparing permutation and observed statistics,
 on the squared scale for the KS statistic.
+PCvM averages projected squared MMD estimates.
+PKS uses the square root of their maximum absolute magnitude.
 }
 \examples{
 set.seed(1)

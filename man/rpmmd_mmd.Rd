@@ -2,32 +2,40 @@
 % Please edit documentation in R/mmd.R
 \name{rpmmd_mmd}
 \alias{rpmmd_mmd}
-\title{Compute Gaussian-kernel MMD for two projected samples}
+\title{Compute projected squared maximum mean discrepancy}
 \usage{
-rpmmd_mmd(x, y, bandwidth = NULL, engine = c("cpp", "r"))
+rpmmd_mmd(
+  x,
+  y,
+  bandwidth = NULL,
+  engine = c("cpp", "r"),
+  kernel = c("gaussian", "laplace")
+)
 }
 \arguments{
-\item{x}{Numeric vector containing the first sample.}
+\item{x}{Real numeric vector for the first sample.}
 
-\item{y}{Numeric vector containing the second sample.}
+\item{y}{Real numeric vector for the second sample.}
 
-\item{bandwidth}{Positive finite Gaussian-kernel bandwidth.
-If NULL, the median of positive pooled pairwise distances is used.}
+\item{bandwidth}{Positive bandwidth, or NULL for the
+median of positive pooled pairwise distances.}
 
-\item{engine}{Computational engine, either "cpp" or "r".}
+\item{engine}{Computational engine, "cpp" or "r".}
+
+\item{kernel}{Kernel, "gaussian" or "laplace".}
 }
 \value{
-A numeric value containing the unbiased squared
-MMD estimate, which may be negative.
+A numeric squared MMD estimate.
 }
 \description{
-Computes the unbiased empirical squared maximum mean
-discrepancy between two one-dimensional samples.
+Compute projected squared maximum mean discrepancy
+}
+\details{
+The estimator is unbiased for a fixed bandwidth.
+Data-dependent bandwidth selection need not preserve
+exact unbiasedness. Negative estimates are possible.
 }
 \examples{
-set.seed(1)
-x <- stats::rnorm(30)
-y <- stats::rnorm(30, mean = 0.5)
-rpmmd_mmd(x, y)
+rpmmd_mmd(c(1, 2, 3), c(2, 3, 4))
 
 }

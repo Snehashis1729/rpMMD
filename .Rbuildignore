@@ -6,3 +6,8 @@
 ^GIT_STEPS\.md$
 ^doc$
 ^Meta$
+^analysis$
+^docs$
+^vignettes/introduction\.(html|pdf|tex)$
+^vignettes/introduction_files$
+^dbb599bd-99b2-4d59-a712-37a714dc8fbc\.png$

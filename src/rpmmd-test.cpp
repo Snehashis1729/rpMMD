@@ -1,14 +1,16 @@
 
 #include <Rcpp.h>
 #include <cmath>
-
 using namespace Rcpp;
 
-// Gaussian kernel
-inline double gaussian_kernel(
-    double x, double y, double bandwidth) {
+inline double kernel_value(
+    double x, double y, double h, bool laplace) {
 
-  double z = (x - y) / bandwidth;
+  double z = (x - y) / h;
+
+  if (laplace) {
+    return std::exp(-std::abs(z));
+  }
 
   return std::exp(-0.5 * z * z);
 }
@@ -17,50 +19,47 @@ inline double gaussian_kernel(
 double mmd_cpp(
     NumericVector x,
     NumericVector y,
-    double bandwidth) {
+    double bandwidth,
+    bool laplace = false) {
 
   R_xlen_t n = x.size();
   R_xlen_t m = y.size();
 
   if (n < 2 || m < 2) {
-    stop("Both samples must have at least two observations.");
+    stop("Each sample must contain at least two observations.");
   }
 
   if (!std::isfinite(bandwidth) || bandwidth <= 0) {
-    stop("Bandwidth must be positive and finite.");
+    stop("Invalid bandwidth.");
   }
 
-  double sum_xx = 0.0;
-  double sum_yy = 0.0;
-  double sum_xy = 0.0;
+  long double xx = 0.0L;
+  long double yy = 0.0L;
+  long double xy = 0.0L;
 
-  // Within-sample kernel sum for X
   for (R_xlen_t i = 0; i < n; ++i) {
     for (R_xlen_t j = i + 1; j < n; ++j) {
-      sum_xx += gaussian_kernel(x[i], x[j], bandwidth);
+      xx += kernel_value(x[i], x[j], bandwidth, laplace);
     }
   }
 
-  // Within-sample kernel sum for Y
   for (R_xlen_t i = 0; i < m; ++i) {
     for (R_xlen_t j = i + 1; j < m; ++j) {
-      sum_yy += gaussian_kernel(y[i], y[j], bandwidth);
+      yy += kernel_value(y[i], y[j], bandwidth, laplace);
     }
   }
 
-  // Between-sample kernel sum
   for (R_xlen_t i = 0; i < n; ++i) {
     for (R_xlen_t j = 0; j < m; ++j) {
-      sum_xy += gaussian_kernel(x[i], y[j], bandwidth);
+      xy += kernel_value(x[i], y[j], bandwidth, laplace);
     }
   }
 
   double nd = static_cast<double>(n);
   double md = static_cast<double>(m);
 
-  // Unbiased squared MMD
-  return 2.0 * sum_xx / (nd * (nd - 1.0)) +
-         2.0 * sum_yy / (md * (md - 1.0)) -
-         2.0 * sum_xy / (nd * md);
+  return 2.0L * xx / (nd * (nd - 1.0)) +
+         2.0L * yy / (md * (md - 1.0)) -
+         2.0L * xy / (nd * md);
 }
 

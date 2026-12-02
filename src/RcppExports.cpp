@@ -11,21 +11,22 @@ Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
 // mmd_cpp
-double mmd_cpp(NumericVector x, NumericVector y, double bandwidth);
-RcppExport SEXP _rpMMD_mmd_cpp(SEXP xSEXP, SEXP ySEXP, SEXP bandwidthSEXP) {
+double mmd_cpp(NumericVector x, NumericVector y, double bandwidth, bool laplace);
+RcppExport SEXP _rpMMD_mmd_cpp(SEXP xSEXP, SEXP ySEXP, SEXP bandwidthSEXP, SEXP laplaceSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< NumericVector >::type x(xSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
     Rcpp::traits::input_parameter< double >::type bandwidth(bandwidthSEXP);
-    rcpp_result_gen = Rcpp::wrap(mmd_cpp(x, y, bandwidth));
+    Rcpp::traits::input_parameter< bool >::type laplace(laplaceSEXP);
+    rcpp_result_gen = Rcpp::wrap(mmd_cpp(x, y, bandwidth, laplace));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_rpMMD_mmd_cpp", (DL_FUNC) &_rpMMD_mmd_cpp, 3},
+    {"_rpMMD_mmd_cpp", (DL_FUNC) &_rpMMD_mmd_cpp, 4},
     {NULL, NULL, 0}
 };
 
