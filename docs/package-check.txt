@@ -1,0 +1,14 @@
+rpMMD 0.1.0 - Final package validation
+Date: 2026-12-02
+R version: R version 4.4.2 (2024-10-31)
+
+Errors: 0
+Warnings: 0
+Notes: 0
+
+Final development tests: 86 assertions passed.
+
+── R CMD check results ──────────────────────────────────────── rpMMD 0.1.0 ────
+Duration: 23.5s
+
+0 errors ✔ | 0 warnings ✔ | 0 notes ✔
