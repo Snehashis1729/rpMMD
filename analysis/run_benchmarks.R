@@ -210,11 +210,11 @@ par(
   las = 1
 )
 
-for (task in unique(benchmark_summary$task)) {
+for (task_name in unique(benchmark_summary$task)) {
 
   z <- subset(
     benchmark_summary,
-    benchmark_summary$task == task
+    benchmark_summary$task == task_name
   )
 
   times <- rbind(
@@ -230,7 +230,7 @@ for (task in unique(benchmark_summary$task)) {
     border = NA,
     xlab = "Sample size per group",
     ylab = "Median elapsed seconds",
-    main = task,
+    main = task_name,
     ylim = c(0, max(times, 0.001) * 1.3)
   )
 

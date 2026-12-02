@@ -1,7 +1,7 @@
 Package: rpMMD
 Type: Package
 Title: Random-Projection MMD Tests for Multivariate Two-Sample Problems
-Version: 0.0.0.9001
+Version: 0.1.0
 Authors@R: 
     person(
       given = "Snehashis",
@@ -9,10 +9,9 @@ Authors@R:
       email = "snehashisde2000@gmail.com",
       role = c("aut", "cre")
     )
-Description: Implements random-projection maximum mean discrepancy methods for multivariate two-sample problems. Provides random projection utilities, Gaussian-kernel maximum mean discrepancy estimation, combined test statistics, permutation calibration, computational acceleration using Rcpp, and methods for summarizing and visualizing test results.
+Description: Implements multivariate two-sample tests using random projections and kernel maximum mean discrepancy. Provides Gaussian and Laplacian kernels, permutation calibration, accelerated C++ computations, and methods for summarizing and visualizing test results.
 License: MIT + file LICENSE
 Encoding: UTF-8
-LazyData: true
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
 Suggests:

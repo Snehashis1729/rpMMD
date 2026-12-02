@@ -1,229 +1,511 @@
+
 ---
-title: "Introduction to rpMMD"
+title: "rpMMD: Random-Projection MMD Two-Sample Tests"
+author: "Snehashis De"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Introduction to rpMMD}
+  %\VignetteIndexEntry{rpMMD: Random-Projection MMD Two-Sample Tests}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(
-  collapse = TRUE,
-  comment = "#>",
-  fig.width = 7,
-  fig.height = 5
-)
 library(rpMMD)
+knitr::opts_chunk$set(comment = "#>", collapse = TRUE)
+knitr::opts_chunk$set(fig.width = 7, fig.height = 5)
 ```
+
 
 ## 1. Introduction
 
-The rpMMD package implements random-projection maximum mean
-discrepancy methods for multivariate two-sample testing.
+The package implements multivariate two-sample tests
+inspired by Shi, Du and Xie (2025).
 
-Given two independent samples from distributions P and Q,
-the objective is to test
+Let the two independent samples be drawn from
+distributions $P$ and $Q$ on $\mathbb{R}^p$.
 
-$$
-H_0: P = Q \qquad \text{versus} \qquad H_1: P \neq Q.
-$$
-
-Random projections reduce the multivariate problem to
-a collection of one-dimensional two-sample problems.
-
-## 2. Random projection directions
-
-Independent standard Gaussian vectors are normalized
-to generate directions uniformly distributed on the unit sphere.
+We test
 
 $$
-u_j = \frac{Z_j}{\|Z_j\|_2},
-\qquad Z_j \sim N_p(0,I_p).
+H_0:P=Q
+\qquad\text{versus}\qquad
+H_1:P\neq Q.
 $$
+
+Unlike tests for equality of means, kernel-based tests
+can detect differences in other distributional features.
+
+## 2. Random projections
+
+Generate independent random directions
+
+$$
+u_j=\frac{Z_j}{\|Z_j\|_2},
+\qquad Z_j\sim N_p(0,I_p).
+$$
+
+The projected observations are
+
+$$
+X_{ij}=u_j^TX_i,\qquad
+Y_{lj}=u_j^TY_l.
+$$
+
+By the Cramer-Wold theorem, equality of every
+one-dimensional projected distribution characterizes
+equality of the original multivariate distributions.
+
+The package approximates this idea using finitely many
+random directions.
 
 ```{r directions}
 set.seed(123)
-U <- rpmmd_directions(p = 3, nproj = 5)
+U <- rpmmd_directions(3, 5)
 U
 sqrt(rowSums(U^2))
 ```
 
-## 3. Projecting multivariate observations
 
-Observations are stored in rows and variables in columns.
-Each direction produces a one-dimensional projected sample.
+## 3. Maximum mean discrepancy
 
-```{r projection}
+For probability distributions $P$ and $Q$, the squared
+kernel maximum mean discrepancy is
+
+$$
+\operatorname{MMD}^2(P,Q)
+=
+E[k(X,X')]+E[k(Y,Y')]-2E[k(X,Y)],
+$$
+
+where the variables in each expectation are independent,
+with the indicated marginal distributions.
+
+The package supports the Gaussian kernel
+
+$$
+k_G(x,y)=
+\exp\left(-\frac{(x-y)^2}{2h^2}\right)
+$$
+
+and the Laplacian kernel
+
+$$
+k_L(x,y)=
+\exp\left(-\frac{|x-y|}{h}\right).
+$$
+
+Both are characteristic kernels for fixed positive $h$.
+
+For the $j$th projection, write
+
+$$
+\begin{aligned}
+D_j={}&
+\frac{1}{n(n-1)}
+\sum_{i\ne l}k(X_{ij},X_{lj})\\
+&+
+\frac{1}{m(m-1)}
+\sum_{i\ne l}k(Y_{ij},Y_{lj})\\
+&-
+\frac{2}{nm}
+\sum_{i=1}^{n}\sum_{l=1}^{m}
+k(X_{ij},Y_{lj}).
+\end{aligned}
+$$
+
+This is an unbiased estimator of the projected squared
+MMD for a fixed bandwidth. It may be negative in finite
+samples.
+
+By default, the bandwidth is selected separately for
+each projection using the median of positive pooled
+pairwise distances. If all distances are zero, the
+bandwidth is set to one.
+
+Data-dependent bandwidth selection does not necessarily
+preserve exact unbiasedness.
+
+## 4. Combined statistics
+
+The PCvM-type statistic averages the projected
+squared MMD estimates:
+
+$$
+T_{\mathrm{CvM}}
+=
+\frac{1}{K}\sum_{j=1}^{K}D_j.
+$$
+
+The PKS-type statistic uses their maximum absolute
+magnitude:
+
+$$
+T_{\mathrm{KS}}
+=
+\sqrt{\max_{1\leq j\leq K}|D_j|}.
+$$
+
+The package uses finite random directions and
+permutation calibration. It is an adaptation of the
+projected-testing framework rather than a literal
+replication of every algorithm in the original paper.
+
+## 5. Permutation testing
+
+Under the null hypothesis, the pooled observations
+are exchangeable.
+
+The observations are randomly reassigned into groups
+of sizes $n$ and $m$. Projection directions and pooled
+bandwidths remain fixed across permutations.
+
+For $B$ random permutations, the Monte Carlo p-value is
+
+$$
+\widehat p=
+\frac{
+1+\sum_{b=1}^{B}
+\mathbf{1}\{T_b\geq T_{\mathrm{obs}}\}
+}{B+1}.
+$$
+
+The implementation uses a small numerical tolerance
+when comparing statistics to accommodate floating-point
+rounding.
+
+The minimum attainable p-value is $1/(B+1)$.
+
+## 6. Package usage
+
+```{r mean-example}
 set.seed(123)
-X <- matrix(rnorm(150), nrow = 50, ncol = 3)
-Y <- matrix(rnorm(150, mean = 0.5), nrow = 50, ncol = 3)
-
-projected <- rpmmd_project(X, Y, U)
-
-dim(projected$X_proj)
-dim(projected$Y_proj)
-```
-
-## 4. Gaussian-kernel MMD
-
-The Gaussian kernel with bandwidth h is defined by
-
-$$
-k_h(x,y) = \exp\left(-\frac{(x-y)^2}{2h^2}\right).
-$$
-
-For a fixed bandwidth, the unbiased squared MMD estimator is
-
-$$
-\widehat{\mathrm{MMD}}^2 =
-\frac{\sum_{i\neq j}k_h(x_i,x_j)}{n(n-1)}
-+
-\frac{\sum_{i\neq j}k_h(y_i,y_j)}{m(m-1)}
--
-\frac{2\sum_{i,j}k_h(x_i,y_j)}{nm}.
-$$
-
-This estimator can take negative values in finite samples.
-
-By default, the bandwidth is selected using the median
-of positive pairwise distances in the pooled sample.
-This data-dependent choice need not preserve exact
-finite-sample unbiasedness.
-
-```{r mmd}
-rpmmd_mmd(
-  projected$X_proj[, 1],
-  projected$Y_proj[, 1]
-)
-```
-
-## 5. Combined test statistics
-
-Let D_j denote the estimated squared MMD along direction j.
-The current implementation uses the following
-finite-projection approximations.
-
-### PCvM-type statistic
-
-$$
-T_{\mathrm{CvM}} = \frac{1}{K}\sum_{j=1}^{K}D_j.
-$$
-
-### PKS-type statistic
-
-$$
-T_{\mathrm{KS}} = \sqrt{\max(0,D_1,\ldots,D_K)}.
-$$
-
-## 6. Permutation calibration
-
-Under the null hypothesis, independent observations
-from the two samples are exchangeable.
-
-Projection directions and pooled bandwidths remain fixed
-throughout permutation calibration.
-
-The Monte Carlo permutation p-value is
-
-$$
-\widehat p =
-\frac{1+\sum_{b=1}^{B}
-\mathbf{1}\{T_b \geq T_{\mathrm{obs}}\}}{B+1}.
-$$
-
-The implementation includes a small numerical tolerance
-when comparing statistics to accommodate rounding errors.
-
-## 7. Example: Mean-shift alternative
-
-```{r cvm-example}
-set.seed(456)
-
-fit_cvm <- rpmmd_test(
+X <- matrix(rnorm(150), ncol = 3)
+Y <- matrix(rnorm(150, mean = 0.6), ncol = 3)
+fit <- rpmmd_test(
   X, Y,
   statistic = "cvm",
-  nproj = 20,
-  nperm = 199
+  nproj = 20, nperm = 199,
+  kernel = "laplace"
 )
-
-print(fit_cvm)
-summary(fit_cvm)
+print(fit)
+summary(fit)
+plot(fit)
 ```
-
-### Permutation distribution
-
-```{r cvm-plot}
-plot(fit_cvm)
-```
-
-## 8. PKS example
 
 ```{r ks-example}
-set.seed(456)
-
+set.seed(123)
 fit_ks <- rpmmd_test(
   X, Y,
   statistic = "ks",
-  nproj = 20,
-  nperm = 199
+  nproj = 20, nperm = 199,
+  kernel = "laplace"
 )
-
 print(fit_ks)
 plot(fit_ks)
 ```
 
-## 9. Example under the null hypothesis
 
-```{r null-example}
-set.seed(789)
+## 7. Statistical simulation study
 
-X0 <- matrix(rnorm(150), ncol = 3)
-Y0 <- matrix(rnorm(150), ncol = 3)
+The simulation study considers three configurations:
 
-fit_null <- rpmmd_test(
-  X0, Y0,
-  nproj = 20,
-  nperm = 199
+- Equal sample sizes of 25 and dimension 3.
+- Equal sample sizes of 50 and dimension 3.
+- Equal sample sizes of 25 and dimension 10.
+
+Each scenario and configuration uses 100 replications,
+12 random directions, 99 permutations and the Laplacian
+kernel. The nominal significance level is 0.05.
+
+The first sample is generated from $N_p(0,I_p)$.
+The second sample follows one of five scenarios:
+
+1. Null: $N_p(0,I_p)$.
+2. Mean: a normal distribution with each coordinate
+   shifted by $1.5/\sqrt{p}$.
+3. Variance: $N_p(0,4I_p)$.
+4. Shape: independent standardized Student t variables
+   with three degrees of freedom.
+5. Correlation: a multivariate normal distribution
+   with unit marginal variances and pairwise correlation 0.8.
+
+The two methods use matched directions and permutations
+within each simulated dataset.
+
+The empirical rejection rate is
+
+$$
+\widehat r=
+\frac{1}{M}
+\sum_{r=1}^{M}
+\mathbf{1}\{\widehat p_r\leq 0.05\}.
+$$
+
+The null rejection rate estimates Type I error.
+Alternative rejection rates estimate statistical power.
+Error bars represent exact 95 percent binomial
+confidence intervals.
+
+```{r simulation-data, include=FALSE}
+simulation <-
+structure(list(n = c(25L, 25L, 25L, 25L, 25L, 25L, 25L, 25L, 
+25L, 25L, 25L, 25L, 25L, 25L, 25L, 25L, 25L, 25L, 25L, 25L, 50L, 
+50L, 50L, 50L, 50L, 50L, 50L, 50L, 50L, 50L), p = c(3L, 3L, 3L, 
+3L, 3L, 3L, 3L, 3L, 3L, 3L, 10L, 10L, 10L, 10L, 10L, 10L, 10L, 
+10L, 10L, 10L, 3L, 3L, 3L, 3L, 3L, 3L, 3L, 3L, 3L, 3L), scenario = c("Null", 
+"Null", "Mean", "Mean", "Variance", "Variance", "Shape", "Shape", 
+"Correlation", "Correlation", "Null", "Null", "Mean", "Mean", 
+"Variance", "Variance", "Shape", "Shape", "Correlation", "Correlation", 
+"Null", "Null", "Mean", "Mean", "Variance", "Variance", "Shape", 
+"Shape", "Correlation", "Correlation"), method = c("PCvM", "PKS", 
+"PCvM", "PKS", "PCvM", "PKS", "PCvM", "PKS", "PCvM", "PKS", "PCvM", 
+"PKS", "PCvM", "PKS", "PCvM", "PKS", "PCvM", "PKS", "PCvM", "PKS", 
+"PCvM", "PKS", "PCvM", "PKS", "PCvM", "PKS", "PCvM", "PKS", "PCvM", 
+"PKS"), replications = c(100L, 100L, 100L, 100L, 100L, 100L, 
+100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 
+100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 100L, 
+100L, 100L), rejection_rate = c(0.04, 0.05, 0.98, 0.98, 0.96, 
+0.73, 0.21, 0.15, 0.4, 0.49, 0.01, 0.05, 0.75, 0.69, 0.99, 0.87, 
+0.15, 0.07, 0.69, 0.51, 0.02, 0.06, 1, 1, 1, 0.99, 0.35, 0.22, 
+0.79, 0.87), lower_95 = c(0.0110044939861882, 0.0164318791820522, 
+0.92961606752893, 0.92961606752893, 0.90074284328734, 0.631983727091025, 
+0.134943695705329, 0.0864543856416486, 0.303294768702877, 0.388644165161638, 
+0.000253146032977421, 0.0164318791820522, 0.653447504241192, 
+0.589685445839801, 0.945540614607919, 0.78795932291255, 0.0864543856416486, 
+0.0286052889074387, 0.589685445839801, 0.408036329155454, 0.00243133682394254, 
+0.0223348860713164, 0.963783307354824, 0.963783307354824, 0.963783307354824, 
+0.945540614607919, 0.257293778531451, 0.143303576749814, 0.697084620649459, 
+0.78795932291255), upper_95 = c(0.0992571567126599, 0.112834911105463, 
+0.997568663176057, 0.997568663176057, 0.988995506013812, 0.813933577709259, 
+0.302915379350541, 0.235307500148955, 0.502790849577665, 0.591963670844546, 
+0.0544593853920806, 0.112834911105463, 0.831220261900658, 0.778711207869329, 
+0.999746853967023, 0.92892695381457, 0.235307500148955, 0.138919728455857, 
+0.778711207869329, 0.611355834838362, 0.0703839324710701, 0.126029934580823, 
+1, 1, 1, 0.999746853967023, 0.45184936182397, 0.313919653786318, 
+0.865056304294671, 0.92892695381457)), class = "data.frame", row.names = c(NA, 
+-30L))
+```
+
+```{r simulation-plot, echo=FALSE, fig.width=8, fig.height=6}
+plot_simulation <-
+function (tab) 
+{
+    old <- par(no.readonly = TRUE)
+    on.exit(par(old))
+    configurations <- unique(tab[, c("n", "p")])
+    scenarios <- c("Null", "Mean", "Variance", "Shape", "Correlation")
+    colors <- c("#215C98", "#C66B32")
+    par(mfrow = c(2, 2), mar = c(4, 4, 3, 1), las = 1)
+    for (i in seq_len(nrow(configurations))) {
+        n <- configurations$n[i]
+        p <- configurations$p[i]
+        z <- tab[tab$n == n & tab$p == p, ]
+        plot(1:5, rep(0, 5), type = "n", xlim = c(0.6, 5.4), 
+            ylim = c(0, 1.05), xaxt = "n", xlab = "", ylab = "Rejection probability", 
+            main = paste("n =", n, "| p =", p))
+        axis(1, at = 1:5, labels = c("Null", "Mean", "Var.", 
+            "Shape", "Corr."))
+        abline(h = 0.05, col = "gray50", lty = 2)
+        for (j in 1:2) {
+            w <- z[z$method == c("PCvM", "PKS")[j], ]
+            w <- w[match(scenarios, w$scenario), ]
+            stopifnot(nrow(w) == 5, all(is.finite(w$rejection_rate)))
+            x <- 1:5 + c(-0.13, 0.13)[j]
+            arrows(x, w$lower_95, x, w$upper_95, angle = 90, 
+                code = 3, length = 0.035, col = colors[j])
+            points(x, w$rejection_rate, pch = c(16, 17)[j], col = colors[j], 
+                cex = 1.2)
+        }
+    }
+    plot.new()
+    legend("center", legend = c("PCvM", "PKS", "Nominal level: 0.05"), 
+        col = c(colors, "gray50"), pch = c(16, 17, NA), lty = c(NA, 
+            NA, 2), bty = "n", cex = 1.1)
+}
+plot_simulation(simulation)
+```
+
+### Empirical Type I error
+
+```{r null-results, echo=FALSE}
+tab <- simulation[simulation$scenario == "Null", ]
+knitr::kable(
+  tab[, c(
+    "n", "p", "method", "rejection_rate",
+    "lower_95", "upper_95"
+  )],
+  digits = 3
 )
-
-print(fit_null)
-plot(fit_null)
 ```
 
-A single example does not establish Type I error control.
-Systematic simulation studies are planned for later development.
 
-## 10. Computational engines
+All six reported null confidence intervals contain the
+nominal significance level 0.05. This is compatible with
+the expected calibration, although 100 replications
+provide limited precision.
 
-Both R and C++ implementations are available.
-The C++ implementation avoids allocating full kernel matrices
-and exploits symmetry in within-sample kernel evaluations.
+### Selected power results
 
-```{r computational-engines}
-set.seed(123)
-x <- rnorm(100)
-y <- rnorm(120, mean = 0.5)
+The following table presents empirical power for
+sample sizes of 50 and dimension 3.
 
-mmd_r <- rpmmd_mmd(x, y, engine = "r")
-mmd_cpp <- rpmmd_mmd(x, y, engine = "cpp")
-
-mmd_r
-mmd_cpp
-all.equal(mmd_r, mmd_cpp, tolerance = 1e-12)
+```{r power-table, echo=FALSE}
+tab <- simulation[
+  simulation$n == 50 &
+  simulation$p == 3 &
+  simulation$scenario != "Null",
+]
+knitr::kable(
+  tab[, c(
+    "scenario", "method", "rejection_rate",
+    "lower_95", "upper_95"
+  )],
+  digits = 3
+)
 ```
 
-## 11. Remaining development
 
-Future development will include empirical Type I error
-and power studies, computational benchmarking,
-additional numerical validation, expanded test coverage,
-and verification against the motivating paper.
+Both methods exhibit high empirical power against the
+mean and variance alternatives.
+
+At dimension 3, increasing the sample size from 25 to 50
+improves the observed power against shape and correlation
+alternatives.
+
+Power against the standardized Student t alternative
+remains relatively low. Neither method uniformly
+dominates the other across the selected configurations.
+
+The complete simulation scripts, raw results and
+summary tables are available in the GitHub repository.
+
+## 8. Computational implementation
+
+The reference R implementation constructs kernel matrices
+using vectorized operations.
+
+The C++ implementation uses direct pairwise summation
+and exploits symmetry in the within-sample kernel terms.
+It avoids storing full kernel matrices.
+
+Writing $N=n+m$, the main pairwise calculation requires
+$O(N^2)$ time per direction. The full permutation
+procedure has worst-case time complexity $O(KBN^2)$.
+
+The C++ implementation reduces computational overhead
+and kernel-matrix storage without changing the
+underlying statistical estimator.
+
+## 9. Computational benchmarking
+
+Benchmarks compare the R and C++ implementations using
+the same data, kernel, directions and permutation settings.
+
+The package was installed before benchmarking, with
+C++ compiler optimization enabled.
+
+Each reported time is the median of five measurements.
+Individual MMD timings are averaged over 20 calls within
+each measurement.
+
+Numerical agreement between the two implementations
+was verified before benchmarking.
+
+```{r benchmark-data, include=FALSE}
+benchmark <-
+structure(list(task = c("Permutation test", "Permutation test", 
+"Permutation test", "Single MMD", "Single MMD", "Single MMD"), 
+    n = c(100L, 25L, 50L, 100L, 300L, 600L), seconds_R = c(0.580000000000001, 
+    0.093, 0.181, 0.00045, 0.0037, 0.0144), seconds_CPP = c(0.148, 
+    0.0339999999999998, 0.0579999999999998, 1e-04, 0.000800000000000001, 
+    0.00325), speedup = c(3.91891891891893, 2.73529411764707, 
+    3.12068965517242, 4.5, 4.625, 4.43076923076923)), class = "data.frame", row.names = c(NA, 
+-6L))
+```
+
+```{r benchmark-table, echo=FALSE}
+knitr::kable(benchmark, digits = 5)
+```
+
+```{r benchmark-plot, echo=FALSE, fig.width=8, fig.height=4.5}
+plot_benchmark <-
+function (tab) 
+{
+    old <- par(no.readonly = TRUE)
+    on.exit(par(old))
+    par(mfrow = c(1, 2), mar = c(5, 4.5, 3, 1), las = 1)
+    for (task_name in c("Single MMD", "Permutation test")) {
+        z <- tab[tab$task == task_name, ]
+        z <- z[order(z$n), ]
+        times <- rbind(z$seconds_R, z$seconds_CPP)
+        barplot(times, beside = TRUE, names.arg = z$n, col = c("#215C98", 
+            "#C66B32"), border = NA, xlab = "Sample size per group", 
+            ylab = "Median elapsed seconds", main = task_name, 
+            ylim = c(0, max(times) * 1.3))
+        legend("topleft", legend = c("R", "C++"), fill = c("#215C98", 
+            "#C66B32"), bty = "n", cex = 0.85)
+    }
+}
+plot_benchmark(benchmark)
+```
+
+
+The observed C++ speedup is approximately 4.43 to 4.63
+for individual MMD calculations and 2.74 to 3.92 for
+complete permutation tests.
+
+These timings are specific to the development machine
+and benchmark workloads.
+
+## 10. Real-data example
+
+The iris dataset contains four continuous measurements
+for three flower species.
+
+We illustrate the procedure by comparing the
+versicolor and virginica groups.
+
+```{r iris-example}
+data(iris, package = "datasets")
+X <- as.matrix(
+  iris[iris$Species == "versicolor", 1:4]
+)
+Y <- as.matrix(
+  iris[iris$Species == "virginica", 1:4]
+)
+set.seed(321)
+fit_iris <- rpmmd_test(
+  X, Y,
+  nproj = 30, nperm = 499,
+  kernel = "laplace"
+)
+print(fit_iris)
+plot(fit_iris)
+```
+
+
+The analysis is illustrative; population-level inference
+requires appropriate sampling and independence assumptions.
+
+## 11. Limitations and conclusion
+
+Finite random directions can miss distributional
+differences. Power depends on the alternatives,
+sample sizes, dimension, bandwidth and number of
+projection directions.
+
+Monte Carlo permutation testing has finite p-value
+resolution. The simulation study is not intended to
+establish universal power or reproduce every
+experiment in the original paper.
+
+The package combines a theoretically motivated
+testing framework with native C++ computation,
+automated testing, S3 methods and reproducible
+statistical experiments.
 
 ## References
 
-Shi, X., Du, J., and Xie, T. (2025).
-Multivariate two-sample tests via random projection.
-*Statistics and Computing*, 35, Article 98.
+Shi, X., Du, J., and Xie, T. (2025). Multivariate two-sample tests via random projection. Statistics and Computing, 35, Article 98. https://doi.org/10.1007/s11222-025-10627-5
 
-https://doi.org/10.1007/s11222-025-10627-5
+Gretton, A., Borgwardt, K. M., Rasch, M. J., Scholkopf, B., and Smola, A. (2012). A kernel two-sample test. Journal of Machine Learning Research, 13, 723-773.

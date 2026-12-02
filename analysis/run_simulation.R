@@ -260,7 +260,7 @@ plot_results <- function(tab) {
 
     z <- subset(
       tab,
-      tab$n == n & tab$p == p
+      tab$n == settings$n[i] & tab$p == settings$p[i]
     )
 
     plot(
