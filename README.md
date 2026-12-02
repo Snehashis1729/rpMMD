@@ -92,7 +92,6 @@ in the recorded experiments.
 - [Mathematical PDF vignette](docs/rpMMD-vignette.pdf)
 - [HTML vignette](docs/rpMMD-vignette.html)
 - [Vignette source](vignettes/introduction.Rmd)
-- [Final presentation](docs/presentation.html)
 
 ## Validation
 
