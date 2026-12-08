@@ -16,19 +16,25 @@
 #' @export
 rpmmd_directions <- function(p, nproj = 100) {
   
-  # Check that p is a positive integer.
-  if (length(p) != 1 || !is.numeric(p) || p < 1 || p != as.integer(p)) {
+  # Validate positive integer inputs.
+  positive_integer <- function(x) {
+    length(x) == 1L &&
+      is.numeric(x) &&
+      !is.complex(x) &&
+      is.finite(x) &&
+      x >= 1 &&
+      x <= .Machine$integer.max &&
+      x == floor(x)
+  }
+
+  if (!positive_integer(p)) {
     stop("`p` must be a positive integer.")
   }
-  
-  # Check that nproj is a positive integer.
-  if (length(nproj) != 1 ||
-      !is.numeric(nproj) ||
-      nproj < 1 ||
-      nproj != as.integer(nproj)) {
+
+  if (!positive_integer(nproj)) {
     stop("`nproj` must be a positive integer.")
   }
-  
+
   # Generate nproj random Gaussian vectors in p dimensions.
   directions <- matrix(
   stats::rnorm(nproj * p),
