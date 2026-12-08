@@ -54,10 +54,10 @@ rpmmd_project <- function(X, Y, directions) {
   }
   
   # If U contains the projection directions in its rows, then
-  # X %*% t(U) gives all projections of X at once. Column j of X_proj
+  # tcrossprod(X, U) gives all projections of X at once. Column j of X_proj
   # contains the projection of every observation onto direction j.
-  X_proj <- X %*% t(directions)
-  Y_proj <- Y %*% t(directions)
+  X_proj <- tcrossprod(X, directions)
+  Y_proj <- tcrossprod(Y, directions)
   
   # Return both projected samples so that later steps can compute
   # one-dimensional MMD statistics for each direction.
