@@ -26,11 +26,11 @@ rpmmd_project <- function(X, Y, directions) {
   
   # X and Y should both be numeric matrices because the projection is based
   # on matrix multiplication.
-  if (!is.matrix(X) || !is.numeric(X)) {
+  if (!is.matrix(X) || !is.numeric(X) || is.complex(X)) {
     stop("`X` must be a numeric matrix.")
   }
   
-  if (!is.matrix(Y) || !is.numeric(Y)) {
+  if (!is.matrix(Y) || !is.numeric(Y) || is.complex(Y)) {
     stop("`Y` must be a numeric matrix.")
   }
   
@@ -41,7 +41,7 @@ rpmmd_project <- function(X, Y, directions) {
   }
   
   # The projection directions are stored row-wise in a numeric matrix.
-  if (!is.matrix(directions) || !is.numeric(directions)) {
+  if (!is.matrix(directions) || !is.numeric(directions) || is.complex(directions)) {
     stop("`directions` must be a numeric matrix.")
   }
   
@@ -53,6 +53,18 @@ rpmmd_project <- function(X, Y, directions) {
     )
   }
   
+  # Require non-empty matrices.
+  if (nrow(X) < 1L || nrow(Y) < 1L ||
+      nrow(directions) < 1L || ncol(X) < 1L) {
+    stop("Input matrices must have positive dimensions.")
+  }
+
+  # Require finite observations and projection directions.
+  if (any(!is.finite(X)) || any(!is.finite(Y)) ||
+      any(!is.finite(directions))) {
+    stop("Input matrices must contain only finite values.")
+  }
+
   # If U contains the projection directions in its rows, then
   # tcrossprod(X, U) gives all projections of X at once. Column j of X_proj
   # contains the projection of every observation onto direction j.
